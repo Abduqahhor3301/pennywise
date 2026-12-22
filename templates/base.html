@@ -1,0 +1,40 @@
+{% import "_macros.html" as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} · Pennywise</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<div class="page">
+
+  <header class="site-header">
+    <a class="logo" href="{{ url_for('home') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" width="26" height="26" alt="">
+      Pennywise
+    </a>
+    <button class="square menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">{{ ui.icon("menu") }}</button>
+    {# Each page sets "page", so its own link gets the underline #}
+    <nav id="site-nav" class="site-nav">
+      {% for endpoint, label in [("home", "Home"), ("expenses", "Expenses"), ("budget", "Budget")] %}
+      <a href="{{ url_for(endpoint, month=month.value) }}" {% if page == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  {% for message in get_flashed_messages() %}
+  <p class="flash" role="status">{{ message }}</p>
+  {% endfor %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+</div>
+</body>
+</html>

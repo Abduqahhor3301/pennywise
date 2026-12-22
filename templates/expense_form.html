@@ -1,0 +1,86 @@
+{# One template for two pages. If expense.id exists we are editing, otherwise adding. #}
+{% extends "base.html" %}
+{% set page = "expenses" %}
+{% set heading = "Edit expense" if expense.id else "Add an expense" %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+{% set errors = errors or {} %}
+<div class="page-top stacked">
+  <a class="back" href="{{ url_for('expenses', month=month.value) }}">{{ ui.icon("left") }}Back to expenses</a>
+  <h1>{{ heading }}</h1>
+</div>
+
+{# app.js reads the data-* attributes to update the "After this expense" card as you type #}
+<form class="form-columns" method="post" id="expense-form"
+      data-left="{{ left if left is not none }}" data-days-left="{{ days_left if days_left is not none }}"
+      data-month="{{ month.value }}" data-month-name="{{ month.name }}">
+  {{ ui.csrf(csrf_token) }}
+
+  <section class="card form-card">
+    <div>
+      <label class="field-label" for="amount">How much?</label>
+      <div class="big">{{ ui.money_input("amount", expense.amount or "", "amount") }}</div>
+      {{ ui.error(errors, "amount") }}
+    </div>
+
+    <fieldset>
+      <legend class="field-label">Which category?</legend>
+      <div class="picks">
+        {% for c in categories %}
+        <label class="pick">
+          <input type="radio" name="category_id" value="{{ c.id }}" required data-name="{{ c.name }}" data-left="{{ c.limit - c.spent }}"
+                 {% if expense.category_id|string == c.id|string %}checked{% endif %}>
+          {{ c.name }}
+        </label>
+        {% else %}
+        <p class="hint">No categories yet. <a href="{{ url_for('budget', month=month.value) }}">Add one in your budget</a>.</p>
+        {% endfor %}
+      </div>
+      <p class="num hint" id="category-left"></p>
+      {{ ui.error(errors, "category_id") }}
+    </fieldset>
+
+    <div class="field-row">
+      <div class="field-when">
+        <label class="field-label" for="date">When?</label>
+        <input id="date" name="date" type="date" required value="{{ expense.date }}">
+        {{ ui.error(errors, "date") }}
+      </div>
+      <div class="field-what">
+        <label class="field-label" for="description">What was it? <span>optional</span></label>
+        <input id="description" name="description" type="text" maxlength="100" value="{{ expense.description or '' }}">
+        {{ ui.error(errors, "description") }}
+      </div>
+    </div>
+
+    {# Only the button that was clicked is sent: request.form.get("next") == "another" #}
+    <div class="form-actions">
+      <button class="button primary large" type="submit">Save expense</button>
+      {% if not expense.id %}
+      <button class="button large" type="submit" name="next" value="another">Save and add another</button>
+      {% endif %}
+      <a class="cancel" href="{{ url_for('expenses', month=month.value) }}">Cancel</a>
+    </div>
+  </section>
+
+  {% if left is not none %}
+  <aside class="card after">
+    <h2>After this expense</h2>
+    <div id="after-numbers">
+      <p class="label" id="after-label">Left to spend this month</p>
+      <p class="num after-left"><span id="after-left">{{ ui.money(left) }}</span> <span class="unit">so'm</span></p>
+      <p class="num hint" id="after-before"></p>
+      {% if days_left is not none %}
+      <div class="after-today">
+        <p class="label">Safe to spend today</p>
+        <p class="num after-safe"><span id="after-safe"></span> <span class="unit">so'm</span></p>
+        <p class="hint">{{ days_left }} {{ "day" if days_left == 1 else "days" }} left in {{ month.name }}</p>
+      </div>
+      {% endif %}
+    </div>
+    <p class="hint" id="after-other-month" hidden>This date is outside {{ month.name }}, so {{ month.name }}'s budget does not change.</p>
+  </aside>
+  {% endif %}
+</form>
+{% endblock %}
