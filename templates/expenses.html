@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set page = "expenses" %}
+{% block title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="page-top">
+  {{ ui.month_nav("expenses", month, month.label) }}
+  <a class="button primary" href="{{ url_for('add_expense', month=month.value) }}">Add expense</a>
+</div>
+
+{# Filters are plain links. The chosen category travels in the URL: ?category=2 #}
+<nav class="filters" aria-label="Filter by category">
+  <a class="filter" href="{{ url_for('expenses', month=month.value) }}" {% if not selected_category %}aria-current="true"{% endif %}>All</a>
+  {% for c in categories %}
+  <a class="filter" href="{{ url_for('expenses', month=month.value, category=c.id) }}" {% if selected_category == c.id %}aria-current="true"{% endif %}>{{ c.name }}</a>
+  {% endfor %}
+</nav>
+
+<section class="card">
+  <div class="card-top">
+    <h2>{{ count }} {{ "expense" if count == 1 else "expenses" }} in {{ month.name }}</h2>
+    <span class="num total">{{ ui.money(total) }} so'm in total</span>
+  </div>
+
+  {% if expenses %}
+  <table>
+    <thead>
+      <tr>
+        <th class="col-date">Date</th>
+        <th>Description</th>
+        <th class="col-category">Category</th>
+        <th class="col-amount">Amount</th>
+        <th class="col-actions"><span class="hidden-text">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in expenses %}
+      {% set name = e.description or e.category %}
+      <tr>
+        <td class="num cell-date">{{ ui.short_date(e.date) }}</td>
+        <td class="cell-name">{{ name }}</td>
+        <td class="cell-category"><span class="chip">{{ e.category }}</span></td>
+        <td class="num cell-amount">{{ ui.money(e.amount) }}</td>
+        <td class="cell-actions">
+          <a class="icon-button" href="{{ url_for('edit_expense', id=e.id) }}" aria-label="Edit {{ name }}">{{ ui.icon("edit") }}</a>
+          {# Deleting changes data, so it is a POST form and not a link #}
+          <form method="post" action="{{ url_for('delete_expense', id=e.id) }}" data-confirm="Delete {{ name }}, {{ ui.money(e.amount) }} so'm?">
+            {{ ui.csrf(csrf_token) }}
+            <button class="icon-button" type="submit" aria-label="Delete {{ name }}">{{ ui.icon("delete") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="table-foot">
+    <span class="hint">Showing {{ expenses|length }} of {{ count }}</span>
+    {% if expenses|length < count %}
+    <a class="button small" href="{{ url_for('expenses', month=month.value, category=selected_category, show=expenses|length + 10) }}">Show more</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="hint">No expenses here yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

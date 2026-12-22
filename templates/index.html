@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% set page = "home" %}
+{% block title %}{{ month.label }}{% endblock %}
+
+{% block content %}
+<div class="page-top">
+  {{ ui.month_nav("home", month, month.label) }}
+  <div class="actions wide">
+    <a class="button" href="{{ url_for('budget', month=month.value) }}">Set budget</a>
+    <a class="button primary" href="{{ url_for('add_expense', month=month.value) }}">Add expense</a>
+  </div>
+</div>
+
+{% if budget %}
+<section class="card hero">
+  <div class="hero-main">
+    {% if left < 0 %}
+    <p class="label">Over budget this month</p>
+    <p class="num hero-amount over-text">{{ ui.money(-left) }} <span class="unit">so'm</span></p>
+    {% else %}
+    <p class="label">{% if days_left is none %}Left in {{ month.name }}{% else %}Left to spend this month{% endif %}</p>
+    <p class="num hero-amount">{{ ui.money(left) }} <span class="unit">so'm</span></p>
+    {% endif %}
+    {{ ui.bar(ui.percent(spent, budget.to_spend), over=left < 0, size="tall") }}
+    <div class="hero-scale num">
+      <span>{{ ui.money(spent) }} <span class="wide">so'm</span> spent</span>
+      <span>{{ ui.money(budget.to_spend) }} <span class="wide">so'm</span> to spend</span>
+    </div>
+    <p class="num hero-note">{{ ui.money(budget.salary) }} salary, minus {{ ui.money(budget.savings) }} saved first</p>
+  </div>
+  {# days_left is None for past and future months: "today" means nothing there #}
+  {% if days_left is not none %}
+  <div class="hero-side">
+    <p class="label side-label">Safe to spend today</p>
+    <p class="num side-amount">{{ ui.money(safe_today) }} <span class="unit">so'm</span></p>
+    <p class="side-days">{{ days_left }} {{ "day" if days_left == 1 else "days" }} left <span class="wide">in {{ month.name }}</span></p>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<section class="card empty">
+  <h2>No budget for {{ month.name }} yet</h2>
+  <p>Enter your salary and what you want to save, and Pennywise will work out what is left to spend.</p>
+  <a class="button" href="{{ url_for('budget', month=month.value) }}">Set budget</a>
+</section>
+{% endif %}
+
+<a class="button primary phone-only" href="{{ url_for('add_expense', month=month.value) }}">Add expense</a>
+
+<div class="stats">
+  {% if budget %}
+  <div class="card stat">
+    <p class="label">Salary</p>
+    <p class="num stat-amount">{{ ui.money(budget.salary) }} so'm</p>
+  </div>
+  <div class="card stat">
+    <p class="label">Saved this month</p>
+    <p class="num stat-amount accent">{{ ui.money(budget.savings) }} <span class="wide">so'm</span></p>
+  </div>
+  {% endif %}
+  <div class="card stat">
+    <p class="label">Spent so far</p>
+    <p class="num stat-amount">{{ ui.money(spent) }} <span class="wide">so'm</span></p>
+  </div>
+</div>
+
+<div class="columns">
+  <section class="card categories">
+    <h2>Categories</h2>
+    {% for c in categories %}
+    {% set over = c.spent > c.limit %}
+    <div class="category">
+      <div class="category-top">
+        <span class="category-name">{{ c.name }}</span>
+        <span class="num category-amount {{ 'over' if over }}">{{ ui.money(c.spent) }} / {{ ui.money(c.limit) }}</span>
+      </div>
+      {{ ui.bar(ui.percent(c.spent, c.limit), over=over) }}
+      {% if over %}<p class="category-over">Over by {{ ui.money(c.spent - c.limit) }} so'm</p>{% endif %}
+    </div>
+    {% else %}
+    <p class="hint">Your categories appear here once you set a budget.</p>
+    {% endfor %}
+  </section>
+
+  <div class="column-side">
+    <section class="card saved">
+      <p class="label strong">Total saved</p>
+      <p class="num saved-amount accent">{{ ui.money(total_saved) }} <span class="unit">so'm</span></p>
+      <p class="saved-note">Before {{ month.name }}.{% if budget %} This month adds <span class="nowrap">{{ ui.money(budget.savings) }}</span>.{% endif %}</p>
+    </section>
+
+    <section class="card by-month">
+      <h2>Spending by month</h2>
+      <p class="average">Average {{ ui.money(average) }} so'm</p>
+      {% set highest = months|map(attribute="total")|max %}
+      <ul class="chart">
+        {% for m in months %}
+        <li class="{{ 'current' if loop.last }}" title="{{ m.label }}: {{ ui.money(m.total) }} so'm">
+          <span class="chart-space"><span class="chart-bar" style="height:{{ ui.percent(m.total, highest) }}%"></span></span>
+          <span>{{ m.label }}<span class="hidden-text">: {{ ui.money(m.total) }} so'm</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+
+<section class="card recent">
+  <div class="card-top">
+    <h2>Recent expenses</h2>
+    <a href="{{ url_for('expenses', month=month.value) }}">See all</a>
+  </div>
+  {% for e in recent %}
+  <div class="recent-row">
+    <div class="recent-what">
+      <span class="num recent-date">{{ ui.short_date(e.date) }}</span>
+      <span class="recent-name">{{ e.description or e.category }}</span>
+      <span class="chip">{{ e.category }}</span>
+    </div>
+    <span class="num recent-amount">{{ ui.money(e.amount) }} <span class="wide">so'm</span></span>
+  </div>
+  {% else %}
+  <p class="hint">Nothing spent in {{ month.name }}.</p>
+  {% endfor %}
+</section>
+{% endblock %}

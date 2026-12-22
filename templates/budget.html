@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set page = "budget" %}
+{% block title %}Budget{% endblock %}
+
+{% block content %}
+{% set errors = errors or {} %}
+<div class="page-top">
+  {{ ui.month_nav("budget", month, "Budget for " ~ month.label) }}
+  {# Opens this page again with last month's numbers filled in. Nothing is saved until "Save budget". #}
+  <a class="button" href="{{ url_for('budget', month=month.value, copy_from=month.prev) }}">Copy from {{ month.prev_name }}</a>
+</div>
+
+<form method="post" action="{{ url_for('budget', month=month.value) }}" id="budget-form" class="budget-form">
+  {{ ui.csrf(csrf_token) }}
+
+  <div class="stats">
+    <section class="card half">
+      <h2>Money coming in</h2>
+      <p class="hint">Your salary for this month.</p>
+      <label class="field-label" for="salary">Salary</label>
+      {{ ui.money_input("salary", budget.salary if budget else "", "salary") }}
+      {{ ui.error(errors, "salary") }}
+    </section>
+
+    <section class="card half">
+      <h2>Save first</h2>
+      <p class="hint">Taken out before anything else. What is left becomes your spending budget.</p>
+      <label class="field-label" for="savings">Put aside each month</label>
+      {{ ui.money_input("savings", budget.savings if budget else "", "savings") }}
+      {{ ui.error(errors, "savings") }}
+      <p class="num leaves" id="leaves"></p>
+    </section>
+  </div>
+
+  {# The three totals below are filled in by app.js as you type #}
+  <section class="card">
+    <div class="card-top">
+      <h2 id="where">Where the money goes</h2>
+      <span class="num left-to-give" id="left-to-give"></span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="given-bar" style="width:0"></div></div>
+    <p class="hint" id="given-note"></p>
+    {{ ui.error(errors, "limits") }}
+
+    <div id="limits">
+      {% for c in categories %}
+      <div class="limit-row">
+        <label for="limit-{{ c.id }}">{{ c.name }}</label>
+        {{ ui.money_input("limit_" ~ c.id, c.limit, "limit-" ~ c.id) }}
+      </div>
+      {% endfor %}
+    </div>
+
+    {# A <template> is not shown. app.js copies it for each new category. #}
+    <template id="new-category">
+      <div class="limit-row">
+        <input class="new-name" type="text" name="new_name" aria-label="Category name" placeholder="Category name" maxlength="40" required>
+        <button class="remove" type="button">Remove</button>
+        <div class="money">
+          <input type="text" name="new_limit" inputmode="numeric" autocomplete="off" data-money aria-label="Limit" value="0">
+          <span>so'm</span>
+        </div>
+      </div>
+    </template>
+    <button class="add-category" id="add-category" type="button">Add a category</button>
+  </section>
+
+  <div class="budget-actions">
+    <a class="cancel" href="{{ url_for('home', month=month.value) }}">Cancel</a>
+    <button class="button primary" type="submit">Save budget</button>
+  </div>
+</form>
+{% endblock %}

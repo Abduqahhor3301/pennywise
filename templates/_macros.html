@@ -1,0 +1,59 @@
+{# Small reusable pieces. Import with: {% import "_macros.html" as ui %} #}
+
+{% set MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] %}
+
+{# 1800000 -> 1 800 000 #}
+{% macro money(amount) -%}
+{{ "{:,}".format(amount).replace(",", " ") }}
+{%- endmacro %}
+
+{# "2026-12-22" -> 22 Dec #}
+{% macro short_date(date) -%}
+{% set parts = date.split("-") %}{{ parts[2]|int }} {{ MONTHS[parts[1]|int - 1] }}
+{%- endmacro %}
+
+{% macro bar(percent, over=false, size="") -%}
+<div class="bar {{ size }}"><div class="bar-fill {{ 'over' if over }}" style="width:{{ percent }}%"></div></div>
+{%- endmacro %}
+
+{# How full a bar is, from 0 to 100, safe when the limit is 0 #}
+{% macro percent(part, whole) -%}
+{% if part <= 0 %}0{% elif part >= whole %}100{% else %}{{ (part * 100 / whole)|round|int }}{% endif %}
+{%- endmacro %}
+
+{# Previous and next arrows around the page heading #}
+{% macro month_nav(endpoint, month, heading) -%}
+<div class="month-nav">
+  <a class="square" href="{{ url_for(endpoint, month=month.prev) }}" aria-label="Previous month">{{ icon("left") }}</a>
+  <h1>{{ heading }}</h1>
+  <a class="square" href="{{ url_for(endpoint, month=month.next) }}" aria-label="Next month">{{ icon("right") }}</a>
+</div>
+{%- endmacro %}
+
+{% macro money_input(name, value, id) -%}
+<div class="money">
+  <input id="{{ id }}" name="{{ name }}" type="text" inputmode="numeric" autocomplete="off" data-money
+         value="{{ money(value) if value is number else value }}">
+  <span>so'm</span>
+</div>
+{%- endmacro %}
+
+{% macro error(errors, field) -%}
+{% if errors[field] %}<p class="error">{{ errors[field] }}</p>{% endif %}
+{%- endmacro %}
+
+{# Flask-WTF's CSRFProtect provides csrf_token. Until you turn it on, this prints nothing. #}
+{% macro csrf(token) -%}
+{% if token %}<input type="hidden" name="csrf_token" value="{{ token() }}">{% endif %}
+{%- endmacro %}
+
+{% macro icon(name) -%}
+{% set paths = {
+  "left": "M15 5l-7 7 7 7",
+  "right": "M9 5l7 7-7 7",
+  "menu": "M4 7h16M4 12h16M4 17h16",
+  "edit": "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z",
+  "delete": "M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13",
+} %}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
